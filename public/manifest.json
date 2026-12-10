@@ -1,0 +1,44 @@
+{
+    "manifest_version": 3,
+    "name": "Udemy Translate PT-BR",
+    "description": "Traduz as legendas da Udemy para português do Brasil com IA.",
+    "homepage_url": "https://github.com/cjdduarte/udemy-translate-ptbr",
+    "version": "1.0.0",
+    "background": {
+        "service_worker": "background.js",
+        "type": "module"
+    },
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "128": "icon-128.png",
+            "48": "icon-48.png"
+        }
+    },
+    "icons": {
+        "48": "icon-48.png",
+        "128": "icon-128.png"
+    },
+    "options_page": "options.html",
+    "permissions": [
+        "storage"
+    ],
+    "host_permissions": [
+        "http://localhost/*",
+        "https://*/*"
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "https://*.udemy.com/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_end"
+        }
+    ],
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; connect-src 'self' https: http://localhost:*; object-src 'self'"
+    }
+}

@@ -1,0 +1,162 @@
+// azul padrão do antd (#1890ff) tem 3,2:1 sobre branco; #0958d9 passa de 5:1 (WCAG AA)
+$primary: #0958d9;
+// cinza secundário do antd (45%) fica em 3,3:1; 65% passa de 6:1
+$secondary: rgba(0, 0, 0, 0.65);
+
+a,
+.ant-btn-link:not([disabled]) {
+  color: $primary;
+}
+
+.ant-btn-primary:not([disabled]),
+.ant-radio-group-solid
+  .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  background: $primary;
+  border-color: $primary;
+
+  &:hover,
+  &:focus {
+    background: #0050b3;
+    border-color: #0050b3;
+  }
+}
+
+.ant-form-item-extra,
+.ant-typography.ant-typography-secondary {
+  color: $secondary;
+}
+
+body {
+  background: #f3f5f9;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.options-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.options-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  img {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(24, 144, 255, 0.25);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: $secondary;
+  }
+}
+
+.options-card {
+  margin-bottom: 20px;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+
+  .ant-card-head {
+    border-bottom-color: #f0f0f0;
+  }
+
+  .ant-card-head-title {
+    font-weight: 600;
+
+    .anticon {
+      color: $primary;
+      margin-right: 6px;
+    }
+  }
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    border-color: $primary;
+  }
+
+  &--active {
+    border-color: $primary;
+    background: #e6f7ff;
+    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+
+    .anticon {
+      color: $primary;
+    }
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: $secondary;
+  }
+
+  .ant-tag {
+    margin: 4px 0 0;
+    font-family: monospace;
+  }
+}
+
+.test-result {
+  margin-top: 16px;
+
+  &__text {
+    white-space: pre-line;
+  }
+}
+
+.link-button {
+  padding: 0;
+}
+
+.site-row {
+  margin-bottom: 12px;
+}
+
+.mono input {
+  font-family: monospace;
+}
+
+.options-footer {
+  text-align: center;
+  color: $secondary;
+  font-size: 12px;
+}
