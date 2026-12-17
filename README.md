@@ -171,10 +171,13 @@ user:   <frase da legenda>
 ## Desenvolvimento
 
 ```bash
-CI=true node scripts/test.js --watchAll=false   # testes (Jest)
-npx tsc --noEmit -p .                           # tipos
-npm run build                                   # deve imprimir "Compiled successfully."
+scripts/dev.sh check    # testes (Jest) + tipos (tsc)
+scripts/dev.sh build    # deve imprimir "Compiled successfully."; gera o zip em release/
+scripts/dev.sh update   # dependências desatualizadas (só relatório)
+scripts/dev.sh help     # todos os comandos
 ```
+
+Regras para agentes de IA: `AGENTS.md`. Versões e fontes: `docs/VERSIONS.md`.
 
 Estrutura:
 
