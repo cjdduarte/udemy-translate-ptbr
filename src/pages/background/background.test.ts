@@ -6,7 +6,10 @@ const setup = (
   { failTitleOnce = false } = {},
 ) => {
   let onMessage: (req: object, sender: object, reply: Reply) => void = () => {}
-  let onInstalled: (d: { reason: string }) => void = () => {}
+  let onInstalled: (d: {
+    reason: string
+    previousVersion?: string
+  }) => void = () => {}
   let session: Record<string, unknown> = {}
   let local: Record<string, unknown> = {
     status: true,
@@ -78,7 +81,8 @@ const setup = (
     settle,
     titles,
     bodies,
-    install: (reason: string) => onInstalled({ reason }),
+    install: (reason: string, previousVersion?: string) =>
+      onInstalled({ reason, previousVersion }),
     local: () => local,
   }
 }
@@ -125,7 +129,7 @@ test('an update migrates the old Udemy selector and keeps custom ones', async ()
       { domain: 'https://x.udemy.com', selector: '.mine' },
     ],
   })
-  s.install('update')
+  s.install('update', '1.1.0')
   expect(s.local().domConfigs).toEqual([
     {
       domain: 'https://www.udemy.com',
@@ -133,6 +137,39 @@ test('an update migrates the old Udemy selector and keeps custom ones', async ()
     },
     { domain: 'https://x.udemy.com', selector: '.mine' },
   ])
+})
+
+test('Coursera is added once when updating from 1.0.x, never re-added after removal', async () => {
+  const udemy = {
+    domain: 'https://www.udemy.com',
+    selector: '[data-purpose="captions-cue-text"]',
+  }
+  const coursera = {
+    domain: 'https://www.coursera.org',
+    selector: 'video, [data-testid="customCaptions"] > div > span',
+  }
+  const fromOld = setup({ domConfigs: [udemy] })
+  fromOld.install('update', '1.0.0')
+  expect(fromOld.local().domConfigs).toEqual([udemy, coursera])
+
+  const mine = { domain: 'https://www.coursera.org', selector: '.mine' }
+  const custom = setup({ domConfigs: [udemy, mine] })
+  custom.install('update', '1.0.0')
+  expect(custom.local().domConfigs).toEqual([udemy, mine])
+
+  const removed = setup({ domConfigs: [udemy] })
+  removed.install('update', '1.1.0')
+  expect(removed.local().domConfigs).toEqual([udemy])
+
+  // seletor da primeira 1.1.0, que só via a legenda com estilo próprio do player
+  const spanOnly = setup({
+    domConfigs: [
+      udemy,
+      { ...coursera, selector: '[data-testid="customCaptions"] > div > span' },
+    ],
+  })
+  spanOnly.install('update', '1.1.0')
+  expect(spanOnly.local().domConfigs).toEqual([udemy, coursera])
 })
 
 test('lesson context: default when never set, none when cleared', async () => {

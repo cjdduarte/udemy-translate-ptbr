@@ -530,3 +530,28 @@ test('the same text detected from another language is translated again', async (
   ])
   expect(s.sources).toEqual(['en', 'en', 'de', 'de'])
 }, 10000)
+
+test('native <video> captions (Coursera default) are read from the active cues, video stays visible', async () => {
+  const cues = [{ text: 'Hello <i>there</i>' }]
+  const s = setup((t) => ok(t), {
+    html: '<video></video>',
+    settings: {
+      domConfigs: [{ domain: window.location.origin, selector: 'video' }],
+    },
+  })
+  const video = document.querySelector('video')!
+  Object.defineProperty(video, 'textTracks', {
+    value: [
+      { kind: 'metadata', mode: 'hidden', activeCues: [{ text: 'chapter' }] },
+      { kind: 'subtitles', mode: 'showing', activeCues: cues },
+    ],
+  })
+  await sleep(600)
+  cues[0] = { text: 'World' }
+  await sleep(600)
+  const display = getComputedStyle(video).display
+  s.stop()
+  expect(s.sent).toEqual(['Hello there', 'World'])
+  expect(s.shown).toContain('PT:World')
+  expect(display).not.toBe('none')
+}, 10000)

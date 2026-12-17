@@ -16,6 +16,17 @@ console.log('Background script initialized')
 // atributo estável; as classes da Udemy mudam (captions-display--… virou captions-display-module--…)
 const UDEMY_SELECTOR = '[data-purpose="captions-cue-text"]'
 const OLD_UDEMY_SELECTOR = "div[class*='captions-display--captions-container']"
+// Coursera: legenda nativa do <video> (padrão do player) ou, com estilo próprio ligado nas
+// configurações do player, um <span> por frase dentro de data-testid="customCaptions"
+const COURSERA_CONFIG = {
+  domain: 'https://www.coursera.org',
+  selector: 'video, [data-testid="customCaptions"] > div > span',
+}
+// seletores antigos trocados ao atualizar
+const RENAMED_SELECTORS = new Map([
+  [OLD_UDEMY_SELECTOR, UDEMY_SELECTOR],
+  ['[data-testid="customCaptions"] > div > span', COURSERA_CONFIG.selector],
+])
 
 const DEFAULT_SETTINGS = {
   status: false,
@@ -26,6 +37,7 @@ const DEFAULT_SETTINGS = {
       domain: 'https://www.udemy.com',
       selector: UDEMY_SELECTOR,
     },
+    COURSERA_CONFIG,
   ],
   prompt: DEFAULT_PROMPT,
   promptContext: DEFAULT_PROMPT_CONTEXT,
@@ -44,7 +56,7 @@ const DEFAULT_SETTINGS = {
   },
 }
 
-chrome.runtime.onInstalled.addListener(({ reason }) => {
+chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === 'install') {
     console.log('First install')
     chrome.storage.local.set(DEFAULT_SETTINGS)
@@ -54,11 +66,18 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
       ({ domConfigs, prompt }) => {
         const changes: Record<string, unknown> = {}
         if (Array.isArray(domConfigs)) {
-          changes.domConfigs = domConfigs.map((c) =>
-            c.selector === OLD_UDEMY_SELECTOR
-              ? { ...c, selector: UDEMY_SELECTOR }
-              : c,
-          )
+          const configs = domConfigs.map((c) => ({
+            ...c,
+            selector: RENAMED_SELECTORS.get(c.selector) ?? c.selector,
+          }))
+          // Coursera entrou na 1.1.0: chega uma vez a quem vem da 1.0.x; removida depois, não volta
+          if (
+            previousVersion?.startsWith('1.0.') &&
+            !configs.some((c) => c.domain === COURSERA_CONFIG.domain)
+          ) {
+            configs.push(COURSERA_CONFIG)
+          }
+          changes.domConfigs = configs
         }
         // prompt padrão antigo (inglês → pt-BR fixo) vira o modelo com {source}/{target}
         if (prompt === OLD_DEFAULT_PROMPT) changes.prompt = DEFAULT_PROMPT

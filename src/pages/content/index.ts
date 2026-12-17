@@ -41,6 +41,22 @@ const isValidSelector = (selector: string) => {
   }
 }
 
+// <video> no seletor: legenda nativa (WebVTT, desenhada em ::cue), que só existe nas faixas, não no DOM
+const captionText = (element: Element) => {
+  if (!(element instanceof HTMLVideoElement)) {
+    return element.textContent?.trim() ?? ''
+  }
+  const track = Array.from(element.textTracks).find(
+    (t) =>
+      (t.kind === 'captions' || t.kind === 'subtitles') &&
+      t.mode !== 'disabled',
+  )
+  return Array.from(track?.activeCues ?? [])
+    .map((cue) => (cue as VTTCue).text.replace(/<[^>]*>/g, ''))
+    .join('\n')
+    .trim()
+}
+
 // tradução guardada por idioma de origem + texto (2 chamadas: consulta e pedido)
 const cacheKey = (source: string, text: string) =>
   `${baseLanguage(source)}\n${text}`
@@ -129,7 +145,7 @@ class TranslationManager {
     }
   }
 
-  // botão "PT" na barra do player, antes do botão de legendas
+  // botão "PT" na barra do player: antes do CC (Udemy) ou da engrenagem, onde ficam as legendas (Coursera)
   private ensureToggleButton = () => {
     if (!chrome.runtime?.id) {
       // extensão recarregada: o botão deste script órfão não funciona mais
@@ -145,11 +161,11 @@ class TranslationManager {
     let button = document.getElementById(TOGGLE_ID)
     if (!button) {
       const captions = document.querySelector(
-        '[data-purpose="captions-dropdown-button"]',
+        '[data-purpose="captions-dropdown-button"], [data-testid="videoSettingsMenuButton"]',
       )
       if (!captions) return
       const fullscreen = document.querySelector(
-        '[data-purpose="fullscreen-toggle-button"]',
+        '[data-purpose="fullscreen-toggle-button"], [data-testid="fullscreenToggle"]',
       )
       // sobe até o nó que é filho direto da barra (a que também contém a tela cheia)
       let slot: Element = captions
@@ -170,6 +186,7 @@ class TranslationManager {
       // o botão anterior já traz sobra (~18px no player real): sem espaço nosso desse lado e um
       // recuo, para ficar ~igual à direita e ao espaço entre os outros ícones
       button.style.cssText = `
+        color: #fff;
         font-weight: bold;
         display: inline-flex;
         align-items: center;
@@ -292,7 +309,7 @@ class TranslationManager {
         // contenha (seletor amplo como "div" ou "body" a retraduziria em laço)
         const withText = Array.from(rootElements).filter(
           (element) =>
-            element.textContent?.trim() &&
+            captionText(element) &&
             !element.closest(UI_SELECTOR) &&
             !element.querySelector(UI_SELECTOR),
         )
@@ -304,7 +321,7 @@ class TranslationManager {
         } else {
           // com vários elementos, o último é a legenda atual
           const captionElement = withText[withText.length - 1]
-          const currentText = captionElement.textContent!.trim()
+          const currentText = captionText(captionElement)
           const currentTimestamp = Date.now()
 
           const isNewContent = currentText !== this.lastSubtitleContent
@@ -321,21 +338,25 @@ class TranslationManager {
             this.lastSubtitleContent = currentText
             this.lastSubtitleTimestamp = currentTimestamp
             const cs = getComputedStyle(captionElement)
-            this.captionStyle = Object.fromEntries(
-              [
-                'font-family',
-                'font-size',
-                'font-weight',
-                'line-height',
-                'padding',
-                'opacity',
-                'background-color',
-                // largura máxima (30em na Udemy), alinhamento e quebras iguais aos da original
-                'max-width',
-                'text-align',
-                'white-space',
-              ].map((p) => [p, cs.getPropertyValue(p)]),
-            )
+            // o <video> não tem estilo de legenda: fica o fallback
+            this.captionStyle =
+              captionElement instanceof HTMLVideoElement
+                ? {}
+                : Object.fromEntries(
+                    [
+                      'font-family',
+                      'font-size',
+                      'font-weight',
+                      'line-height',
+                      'padding',
+                      'opacity',
+                      'background-color',
+                      // largura máxima (30em na Udemy), alinhamento e quebras iguais aos da original
+                      'max-width',
+                      'text-align',
+                      'white-space',
+                    ].map((p) => [p, cs.getPropertyValue(p)]),
+                  )
             const source = await this.resolveSource(currentText, sourceLang)
             // a detecção é assíncrona: outra legenda pode ter chegado nesse meio tempo
             if (currentText !== this.lastSubtitleContent) return
@@ -503,10 +524,13 @@ class TranslationManager {
       document.head.appendChild(style)
     }
 
-    // a interface da extensão nunca é escondida, mesmo com seletor amplo
+    // a interface da extensão nunca é escondida, mesmo com seletor amplo; do <video> só a legenda nativa
     style.textContent = `
-      :is(${selector}):not(${UI_SELECTOR}, ${UI_SELECTOR} *) {
+      :is(${selector}):not(video, ${UI_SELECTOR}, ${UI_SELECTOR} *) {
         display: none !important;
+      }
+      video:is(${selector})::cue {
+        visibility: hidden !important;
       }
     `
   }

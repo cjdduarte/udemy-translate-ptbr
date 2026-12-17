@@ -1,7 +1,7 @@
 {
   "name": "udemy-translate-ptbr",
-  "version": "1.0.0",
-  "description": "Extensão do Chrome que traduz as legendas da Udemy para português do Brasil com IA (OpenRouter).",
+  "version": "1.1.0",
+  "description": "Extensão do Chrome que traduz as legendas da Udemy e da Coursera para português do Brasil com IA (OpenRouter).",
   "license": "MIT",
   "repository": "github:cjdduarte/udemy-translate-ptbr",
   "private": true,

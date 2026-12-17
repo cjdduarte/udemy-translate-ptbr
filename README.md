@@ -5,7 +5,7 @@
 <h1 align="center">Udemy Translate PT-BR</h1>
 
 <p align="center">
-  Legendas das aulas da Udemy traduzidas para português do Brasil em tempo real, com IA.
+  Legendas das aulas da Udemy e da Coursera traduzidas para português do Brasil em tempo real, com IA.
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/IA-OpenRouter-6566F1" alt="OpenRouter">
 </p>
 
-Extensão do Chrome que lê a legenda do player da Udemy e mostra a
+Extensão do Chrome que lê a legenda do player da Udemy ou da Coursera e mostra a
 tradução no lugar, com o mesmo estilo, usando um modelo de IA via
 [OpenRouter](https://openrouter.ai) ou qualquer API compatível com OpenAI.
 
@@ -24,13 +24,17 @@ tradução no lugar, com o mesmo estilo, usando um modelo de IA via
 
 ## Como funciona
 
-1. O script da extensão roda só em páginas `https://*.udemy.com/*`.
-2. Ele lê a legenda que o player da Udemy mostra (CC ligado), pelo atributo
-   `data-purpose="captions-cue-text"`, e esconde a original.
+1. O script da extensão roda só em páginas `https://*.udemy.com/*` e
+   `https://*.coursera.org/*`.
+2. Ele lê a legenda que o player mostra (CC ligado) e esconde a original. Na
+   Udemy, pelo atributo `data-purpose="captions-cue-text"`; na Coursera, pelas
+   faixas de legenda do `<video>` (o player as desenha de forma nativa) ou, se o
+   estilo próprio de legenda estiver ligado no player, pelos `<span>` dentro de
+   `data-testid="customCaptions"`.
 3. O texto vai para o service worker, que chama `POST {URL base}/chat/completions`
    com o prompt configurado (ver [O que é enviado ao modelo](#o-que-é-enviado-ao-modelo)).
 4. Uma legenda flutuante mostra a tradução com a mesma fonte, tamanho, largura e
-   fundo da legenda da Udemy, em amarelo; o original em inglês só aparece se ligado
+   fundo da legenda do player, em amarelo; o original em inglês só aparece se ligado
    no popup. Traduções ficam em cache durante a aula; a legenda some 3 s após a
    última frase.
 5. Sem legenda na tela (CC desligado, aula sem legenda, pausa entre falas) nada é
@@ -39,7 +43,7 @@ tradução no lugar, com o mesmo estilo, usando um modelo de IA via
    (local, sem custo) identifica o idioma de cada legenda; frase curta demais para
    ter certeza usa o último idioma detectado na aba ou, se não houver, inglês.
    Legenda que já está no idioma de destino (ex.: "Português [Automático]") não é
-   traduzida: fica a legenda da Udemy e nenhuma chamada é feita.
+   traduzida: fica a legenda do player e nenhuma chamada é feita.
 
 ## Instalação
 
@@ -74,17 +78,22 @@ extensão e recarregue (F5) as abas da Udemy. Erros antigos continuam na lista
 | | **Chave de API**: fica salva só neste navegador (`chrome.storage.local`). |
 | | **Testar conexão** traduz "Hello, how are you?" e mostra o resultado ou o erro. |
 | Tradução | **Idioma de origem** (padrão: Automático; reserva: inglês) e **Idioma de destino** (padrão: Português (Brasil)). Prompt enviado com cada legenda, com `{source}`/`{target}` trocados pelos idiomas. |
-| Sites | Origem + seletor CSS da legenda. Padrão: `https://www.udemy.com` com `[data-purpose="captions-cue-text"]`. |
+| Sites | Origem + seletor CSS da legenda. Padrão: `https://www.udemy.com` com `[data-purpose="captions-cue-text"]` e `https://www.coursera.org` com `video, [data-testid="customCaptions"] > div > span`. |
 
 Udemy Business (`https://<empresa>.udemy.com`): adicione essa origem em **Sites**
 com o mesmo seletor.
 
+Quem atualiza da 1.0.x ganha a linha da Coursera em **Sites** automaticamente;
+se apagá-la, ela não volta em atualizações futuras.
+
 ## Uso
 
 1. Ícone da extensão → interruptor **Lig**, ou o botão **PT** na barra do player
-   (ao lado do CC; apagado = desligado).
-2. Abra uma aula (`https://www.udemy.com/course/.../learn/lecture/...`).
-3. No player, **CC** → legenda em inglês. Dê play.
+   (Udemy: ao lado do CC; Coursera: ao lado da engrenagem; apagado = desligado).
+2. Abra uma aula (`https://www.udemy.com/course/.../learn/lecture/...` ou
+   `https://www.coursera.org/learn/.../lecture/...`).
+3. No player, ligue a legenda em inglês (Udemy: **CC**; Coursera: engrenagem →
+   legendas). Dê play.
 4. A legenda traduzida aparece perto do rodapé. Arraste (botão esquerdo) para
    mover; botão direito para **Topo / Centro / Rodapé / Redefinir posição**.
 5. No popup: **Mostrar legenda original**, as cores do original e da tradução e
@@ -124,7 +133,7 @@ user:   <frase da legenda>
 |---------|-----------------|
 | `chave de API recusada (User not found.)` | OpenRouter devolveu 401: chave inválida ou revogada. Gere outra em openrouter.ai/keys. |
 | Nada aparece | Console da aula (F12) → filtre `Found elements`. `0` = seletor não bate com a página: inspecione a legenda e ajuste em **Sites**. Sem logs = interruptor desligado, origem diferente ou aba não recarregada. |
-| Legenda da Udemy aparece sem tradução | O idioma detectado é o de destino. Console (F12) → filtre `Idioma detectado`. Se estiver errado, fixe o **Idioma de origem** nas opções. |
+| Legenda do player aparece sem tradução | O idioma detectado é o de destino. Console (F12) → filtre `Idioma detectado`. Se estiver errado, fixe o **Idioma de origem** nas opções. |
 | `⚠ ...` na legenda | Erro devolvido pela API; a mensagem diz qual. |
 | `Extension context invalidated` | Script órfão de antes de recarregar a extensão. Recarregue a aba. |
 | Chave sumiu das opções | A origem da URL base mudou (ver abaixo). Cole a chave de novo. |
@@ -132,7 +141,8 @@ user:   <frase da legenda>
 
 ## Privacidade e permissões
 
-- O script de página roda **só** em `*.udemy.com`; não entra em outros sites.
+- O script de página roda **só** em `*.udemy.com` e `*.coursera.org`; não entra
+  em outros sites.
 - Só existem duas chamadas de rede: a tradução, para a URL base configurada, e o
   `/health` do Ollama, só no teste com Ollama. A chave vai apenas no cabeçalho
   `Authorization` dessa requisição.
@@ -148,7 +158,7 @@ user:   <frase da legenda>
 
 ## Limitações conhecidas
 
-- Tela cheia nativa do `<video>` não exibe a legenda traduzida; use a tela cheia do player da Udemy.
+- Tela cheia nativa do `<video>` não exibe a legenda traduzida; use a tela cheia do player.
 - Na OpenRouter a extensão desliga o raciocínio do modelo (`reasoning.effort:
   "none"`), o que deixa a tradução mais rápida e barata. Modelos em que o
   raciocínio é obrigatório recusam isso: o erro do OpenRouter aparece na legenda.
@@ -156,7 +166,7 @@ user:   <frase da legenda>
 - O menu de posição (botão direito na legenda) funciona por teclado depois de
   aberto (Tab, Enter, Esc), mas abrir exige o mouse.
 - Toolchain de build antiga (Create React App ejetado, webpack 5): `npm audit`
-  acusa vulnerabilidades, quase todas em dependências de desenvolvimento.
+  acusa vulnerabilidades nas dependências de desenvolvimento (não entram no zip).
 
 ## Desenvolvimento
 
@@ -170,7 +180,7 @@ Estrutura:
 
 - `src/pages/content/` — script da página (lê legenda, mostra a legenda
   traduzida, botão **PT**, menu de posição).
-- `src/pages/background/` — service worker (padrões, migração do seletor antigo,
+- `src/pages/background/` — service worker (padrões, migrações ao atualizar,
   chamada à API, contador de uso do tooltip).
 - `src/pages/options/` — página de configurações.
 - `src/pages/popup/` — popup (liga/desliga, original, cores, contexto da aula).
@@ -184,6 +194,8 @@ Estrutura:
 
 - Padrões para Udemy + OpenRouter (`anthropic/claude-haiku-5.5`) e prompt para
   português do Brasil.
+- Suporte à Coursera (1.1.0): legenda do player próprio dela e botão **PT** na
+  barra.
 - Seletor da legenda por `data-purpose` (as classes da Udemy mudam); instalações
   antigas migram sozinhas ao atualizar.
 - Só a tradução por padrão, com o estilo e a largura da legenda da Udemy; original
@@ -199,7 +211,8 @@ Estrutura:
 
 **Segurança e custo**
 
-- Script de página restrito a `*.udemy.com` (antes rodava em todo site).
+- Script de página restrito a `*.udemy.com` e `*.coursera.org` (antes rodava em
+  todo site).
 - Chave apagada quando a origem da URL base muda; aviso no campo.
 - Botão **PT** ignora cliques de scripts da página.
 - A legenda, o menu e o botão da extensão nunca são lidos como legenda (sem laço
@@ -232,7 +245,7 @@ Estrutura:
 
 **Testes**
 
-- 44 testes automatizados (Jest) para o script de página, o botão **PT**, o
+- 51 testes automatizados (Jest) para o script de página, o botão **PT**, o
   service worker, o cliente da API e as opções.
 
 ## Problemas e sugestões

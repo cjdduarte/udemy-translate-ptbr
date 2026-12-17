@@ -605,7 +605,7 @@ Tradução: "${translatedText}"`,
           }
         >
           <Typography.Paragraph type="secondary">
-            A extensão só roda em páginas *.udemy.com e só age nas origens
+            A extensão só roda em páginas *.udemy.com e *.coursera.org e só age nas origens
             listadas, usando o seletor CSS para achar a legenda.
           </Typography.Paragraph>
           {domConfigs.map((config, index) => (
