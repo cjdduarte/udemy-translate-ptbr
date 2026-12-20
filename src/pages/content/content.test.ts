@@ -421,7 +421,7 @@ test('the position menu opens inside the window, uses buttons and closes with Es
       bubbles: true,
     }),
   )
-  const menu = document.getElementById('subtitle-position-menu')!
+  const menu = document.getElementById('udemy-translate-menu')!
   const items = menu.querySelectorAll('button[role="menuitem"]')
   const { left, top } = menu.style
   const focused = document.activeElement === items[0]
@@ -433,7 +433,7 @@ test('the position menu opens inside the window, uses buttons and closes with Es
   expect(focused).toBe(true)
   expect(parseFloat(left)).toBeLessThanOrEqual(window.innerWidth)
   expect(parseFloat(top)).toBeLessThanOrEqual(window.innerHeight)
-  expect(document.getElementById('subtitle-position-menu')).toBeNull()
+  expect(document.getElementById('udemy-translate-menu')).toBeNull()
 }, 10000)
 
 test('a caption already in the target language is left to Udemy and costs nothing', async () => {

@@ -100,7 +100,10 @@ se apagá-la, ela não volta em atualizações futuras.
    o **Contexto da aula** (padrão: "This is a subtitle from a course; keep
    technical terms in English."; **Restaurar padrão** volta a ele; apague para não
    mandar contexto), que vai junto do prompt em cada legenda.
-6. Passe o mouse no ícone da extensão: legendas traduzidas, tokens e custo
+6. **Baixar a legenda original (só Udemy):** botão direito no **PT** → **Baixar
+   SRT** ou **Baixar TXT** de cada idioma da aula, inclusive a automática. É a
+   legenda completa da aula atual, sem tradução e sem custo de API.
+7. Passe o mouse no ícone da extensão: legendas traduzidas, tokens e custo
    (US$, quando a API informa, como na OpenRouter). Zera ao fechar o Chrome
    ou recarregar/atualizar a extensão.
 
@@ -143,9 +146,11 @@ user:   <frase da legenda>
 
 - O script de página roda **só** em `*.udemy.com` e `*.coursera.org`; não entra
   em outros sites.
-- Só existem duas chamadas de rede: a tradução, para a URL base configurada, e o
-  `/health` do Ollama, só no teste com Ollama. A chave vai apenas no cabeçalho
-  `Authorization` dessa requisição.
+- Chamadas de rede: a tradução, para a URL base configurada, e o `/health` do
+  Ollama, só no teste com Ollama. A chave vai apenas no cabeçalho `Authorization`
+  dessa requisição. Ao baixar a legenda, a página da Udemy consulta a própria API
+  da Udemy e o CDN de legendas dela, com o login do navegador; nada vai ao
+  provedor de IA.
 - `host_permissions` em `https://*/*` (e `http://localhost/*`, para Ollama local)
   existe para permitir qualquer URL base de API, em qualquer porta; isso não
   injeta nada em páginas. HTTP fora de `localhost` é bloqueado.
@@ -163,8 +168,11 @@ user:   <frase da legenda>
   "none"`), o que deixa a tradução mais rápida e barata. Modelos em que o
   raciocínio é obrigatório recusam isso: o erro do OpenRouter aparece na legenda.
   Use um modelo sem raciocínio obrigatório, como o padrão.
-- O menu de posição (botão direito na legenda) funciona por teclado depois de
-  aberto (Tab, Enter, Esc), mas abrir exige o mouse.
+- Os menus de posição (botão direito na legenda) e de download (botão direito no
+  **PT**) funcionam por teclado depois de abertos (Tab, Enter, Esc), mas abrir
+  exige o mouse.
+- O download da legenda é só na Udemy e só da original; a Coursera não tem o
+  item.
 - Toolchain de build antiga (Create React App ejetado, webpack 5): `npm audit`
   acusa vulnerabilidades nas dependências de desenvolvimento (não entram no zip).
 
@@ -199,6 +207,8 @@ Estrutura:
   português do Brasil.
 - Suporte à Coursera (1.1.0): legenda do player próprio dela e botão **PT** na
   barra.
+- Download da legenda original completa da Udemy em SRT ou TXT (botão direito no
+  **PT**).
 - Seletor da legenda por `data-purpose` (as classes da Udemy mudam); instalações
   antigas migram sozinhas ao atualizar.
 - Só a tradução por padrão, com o estilo e a largura da legenda da Udemy; original
@@ -248,8 +258,8 @@ Estrutura:
 
 **Testes**
 
-- 51 testes automatizados (Jest) para o script de página, o botão **PT**, o
-  service worker, o cliente da API e as opções.
+- 54 testes automatizados (Jest) para o script de página, o botão **PT**, o
+  download da legenda, o service worker, o cliente da API e as opções.
 
 ## Problemas e sugestões
 

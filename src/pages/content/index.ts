@@ -6,6 +6,7 @@ import {
   baseLanguage,
   sameLanguage,
 } from '../../utils/languages'
+import { UdemyCaption, udemyCaptions, vttToSrt, vttToTxt } from './captions'
 
 interface StorageData {
   status: boolean
@@ -27,7 +28,11 @@ interface DomConfig {
   selector: string
 }
 
+type MenuItem = { label: string; action?: () => void }
+
 const TOGGLE_ID = 'udemy-translate-toggle'
+const MENU_ID = 'udemy-translate-menu'
+const UDEMY_CAPTIONS_BUTTON = '[data-purpose="captions-dropdown-button"]'
 // marca todo elemento que a extensão insere na página (legenda, menu, botão PT)
 const UI_MARK = 'data-udemy-translate'
 const UI_SELECTOR = `[${UI_MARK}]`
@@ -161,7 +166,7 @@ class TranslationManager {
     let button = document.getElementById(TOGGLE_ID)
     if (!button) {
       const captions = document.querySelector(
-        '[data-purpose="captions-dropdown-button"], [data-testid="videoSettingsMenuButton"]',
+        `${UDEMY_CAPTIONS_BUTTON}, [data-testid="videoSettingsMenuButton"]`,
       )
       if (!captions) return
       const fullscreen = document.querySelector(
@@ -202,12 +207,25 @@ class TranslationManager {
         if (!event.isTrusted || !chrome.runtime?.id) return
         chrome.storage.local.set({ status: !this.enabled })
       })
+      // download da legenda usa a API da Udemy (inclusive Udemy Business): só no player dela
+      if (captions.matches(UDEMY_CAPTIONS_BUTTON)) {
+        button.dataset.captionDownload = ''
+        button.addEventListener('contextmenu', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          this.showCaptionDownloads(event.clientX, event.clientY)
+        })
+      }
       slot.parentElement!.insertBefore(button, slot)
     }
     button.style.opacity = this.enabled ? '1' : '0.5'
-    button.title = this.enabled
-      ? 'Tradução ligada (clique para desligar)'
-      : 'Tradução desligada (clique para ligar)'
+    button.title =
+      (this.enabled
+        ? 'Tradução ligada (clique para desligar)'
+        : 'Tradução desligada (clique para ligar)') +
+      (button.dataset.captionDownload !== undefined
+        ? '\nBotão direito: baixar a legenda original'
+        : '')
     button.setAttribute('aria-pressed', String(this.enabled))
   }
 
@@ -787,18 +805,72 @@ class TranslationManager {
   private addContextMenu(container: HTMLElement) {
     container.addEventListener('contextmenu', (e) => {
       e.preventDefault()
-      this.showPositionMenu(e.clientX, e.clientY)
+      this.showMenu(
+        e.clientX,
+        e.clientY,
+        'Posição da legenda',
+        [
+          { label: 'Topo', value: 'top' },
+          { label: 'Centro', value: 'center' },
+          { label: 'Rodapé', value: 'bottom' },
+          { label: 'Redefinir posição', value: 'reset' },
+        ].map((pos) => ({
+          label: pos.label,
+          action: () => this.handlePositionChange(pos.value),
+        })),
+      )
     })
   }
 
-  private showPositionMenu(x: number, y: number) {
-    document.getElementById('subtitle-position-menu')?.remove()
+  // legenda original completa da aula (inclusive a automática), sem passar pelo modelo
+  private async showCaptionDownloads(x: number, y: number) {
+    let items: MenuItem[]
+    try {
+      const captions = await udemyCaptions()
+      items = captions.length
+        ? captions.flatMap((caption) =>
+            (['srt', 'txt'] as const).map((ext) => ({
+              label: `Baixar ${ext.toUpperCase()}: ${caption.video_label}`,
+              action: () => this.downloadCaption(caption, ext),
+            })),
+          )
+        : [{ label: 'Esta aula não tem legenda' }]
+    } catch (error) {
+      console.error('Caption list error:', error)
+      items = [{ label: 'Não foi possível buscar as legendas' }]
+    }
+    this.showMenu(x, y, 'Baixar legenda', items)
+  }
+
+  private async downloadCaption(caption: UdemyCaption, ext: 'srt' | 'txt') {
+    try {
+      const response = await fetch(caption.url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const vtt = await response.text()
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(
+        new Blob([ext === 'srt' ? vttToSrt(vtt) : vttToTxt(vtt)], {
+          type: 'text/plain;charset=utf-8',
+        }),
+      )
+      link.download = `${caption.title.replace(/\.vtt$/i, '')}.${caption.locale_id}.${ext}`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    } catch (error) {
+      console.error('Caption download error:', error)
+      window.alert(`Não foi possível baixar a legenda (${error})`)
+    }
+  }
+
+  // item sem ação aparece desativado (aviso)
+  private showMenu(x: number, y: number, label: string, items: MenuItem[]) {
+    document.getElementById(MENU_ID)?.remove()
 
     const menu = document.createElement('div')
-    menu.id = 'subtitle-position-menu'
+    menu.id = MENU_ID
     menu.setAttribute(UI_MARK, '')
     menu.setAttribute('role', 'menu')
-    menu.setAttribute('aria-label', 'Posição da legenda')
+    menu.setAttribute('aria-label', label)
     menu.style.cssText = `
       position: fixed;
       background: rgba(0, 0, 0, 0.9);
@@ -814,23 +886,17 @@ class TranslationManager {
       flex-direction: column;
     `
 
-    const positions = [
-      { label: 'Topo', value: 'top' },
-      { label: 'Centro', value: 'center' },
-      { label: 'Rodapé', value: 'bottom' },
-      { label: 'Redefinir posição', value: 'reset' },
-    ]
-
     const close = () => {
       menu.remove()
       document.removeEventListener('click', close)
     }
 
-    positions.forEach((pos) => {
+    items.forEach(({ label, action }) => {
       const item = document.createElement('button')
       item.type = 'button'
       item.setAttribute('role', 'menuitem')
-      item.textContent = pos.label
+      item.textContent = label
+      item.disabled = !action
       item.style.cssText = `
         padding: 8px 16px;
         background: transparent;
@@ -838,7 +904,8 @@ class TranslationManager {
         color: inherit;
         font: inherit;
         text-align: left;
-        cursor: pointer;
+        cursor: ${action ? 'pointer' : 'default'};
+        opacity: ${action ? 1 : 0.6};
       `
       item.addEventListener('mouseenter', () => {
         item.style.backgroundColor = 'rgba(255, 255, 255, 0.1)'
@@ -847,7 +914,7 @@ class TranslationManager {
         item.style.backgroundColor = 'transparent'
       })
       item.addEventListener('click', () => {
-        this.handlePositionChange(pos.value)
+        action?.()
         close()
       })
       menu.appendChild(item)
