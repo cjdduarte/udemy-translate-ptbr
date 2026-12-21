@@ -13,8 +13,11 @@ GitHub), esses caminhos não existem: valem só as regras abaixo.
 - Sem servidor, banco, OpenSpec ou deploy. Distribuição: zip em
   `release/`, publicado em GitHub Releases.
 - O repositório Git é esta pasta (`repo/`). A pasta pai, `Apps/UdemySRT/`,
-  guarda só `historico-antes-do-initial.bundle`, o histórico anterior ao
-  commit inicial; não apagar.
+  fica fora do Git e guarda `historico-antes-do-initial.bundle` (histórico
+  anterior ao commit inicial; não apagar) e `EXPORTAR_LEGENDAS_CURSO.md`
+  (procedimento local para exportar as legendas de um curso inteiro). Esse
+  procedimento importa `src/pages/content/captions.ts`: renomear ou mudar a
+  assinatura de `vttToSrt`/`vttToTxt` exige atualizá-lo.
 - Precedência: governança global → este arquivo → `README.md`.
 
 ## 2) Ambiente e comandos
