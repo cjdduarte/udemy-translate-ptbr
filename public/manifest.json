@@ -3,7 +3,7 @@
     "name": "Udemy Translate PT-BR",
     "description": "Traduz as legendas da Udemy e da Coursera para português do Brasil com IA.",
     "homepage_url": "https://github.com/cjdduarte/udemy-translate-ptbr",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "background": {
         "service_worker": "background.js",
         "type": "module"

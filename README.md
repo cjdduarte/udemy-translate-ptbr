@@ -207,8 +207,8 @@ Estrutura:
   português do Brasil.
 - Suporte à Coursera (1.1.0): legenda do player próprio dela e botão **PT** na
   barra.
-- Download da legenda original completa da Udemy em SRT ou TXT (botão direito no
-  **PT**).
+- Download da legenda original completa da Udemy em SRT ou TXT (1.2.0; botão
+  direito no **PT**).
 - Seletor da legenda por `data-purpose` (as classes da Udemy mudam); instalações
   antigas migram sozinhas ao atualizar.
 - Só a tradução por padrão, com o estilo e a largura da legenda da Udemy; original
